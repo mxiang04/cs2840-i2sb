@@ -63,22 +63,31 @@ class NumpyDataset(Dataset):
 
 @torch.no_grad()
 def compute_accu(opt, numpy_arr, numpy_label_arr, batch_size=256):
+    """
+    Compute top-1 accuracy of reconstructions via pretrained ResNet-50.
+    Force everything onto CPU so that MPS bicubic interpolation problems are avoided.
+    """
     dataset = NumpyDataset(numpy_arr, numpy_label_arr)
-    loader = DataLoader(dataset,
-        batch_size=batch_size, shuffle=False, pin_memory=True, num_workers=1, drop_last=False,
-    )
+    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=0)
 
-    resnet = build_resnet50().to(opt.device)
+    # Force CPU for model and data
+    device = torch.device("cpu")
+    resnet = build_resnet50().to(device)
+    resnet.eval()
+
     correct = total = 0
-    for (x,y) in loader:
-        pred_y = resnet(x.to(opt.device))
+    for (x, y) in loader:
+        x = x.to(device, non_blocking=False)
+        y = y.to(device, non_blocking=False)
 
-        _, predicted = torch.max(pred_y.cpu(), 1)
-        correct += (predicted==y).sum().item()
+        # Forward pass entirely on CPU
+        pred_y = resnet(x)
+        _, predicted = torch.max(pred_y, 1)
+        correct += (predicted == y).sum().item()
         total += y.size(0)
 
-    accu = correct / total
-    return accu
+    return correct / max(total, 1)
+
 
 def convert_to_numpy(t):
     # t: [-1,1]
@@ -198,8 +207,9 @@ if __name__ == '__main__':
     arg = parser.parse_args()
 
     opt = edict(
-        device="cuda",
+        device="mps" if torch.backends.mps.is_available() else "cpu",
     )
+
     opt.update(vars(arg))
 
     log_metrices(opt)

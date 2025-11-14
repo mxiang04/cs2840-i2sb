@@ -21,11 +21,13 @@ dependencies:
   - torchmetrics==0.9.3
   - pip
   - pip:
-    - prefetch_generator
-    - colored-traceback
-    - torch-ema
-    - gdown==4.6.0
-    - clean-fid==0.1.35
-    - rich
-    - lmdb
-    - wandb
+      - prefetch_generator
+      - colored-traceback
+      - torch-ema
+      - gdown==4.6.0
+      - clean-fid==0.1.35
+      - rich
+      - lmdb
+      - wandb
+      - msgpack
+      - pyarrow
